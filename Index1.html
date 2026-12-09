@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Highrise Calc — Preliminary Design Calculator</title>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#17212b;--muted:#657382;--line:#dce3e9;--accent:#176b63;--accent2:#e7f3f1;--warn:#fff5df;--warnline:#e9c56d;--shadow:0 8px 28px rgba(20,35,48,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:#142b35;color:#fff;padding:26px max(22px,calc((100% - 1180px)/2));}
+header .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#9ccac2;font-weight:700}
+header h1{margin:6px 0 4px;font-size:clamp(25px,4vw,36px);letter-spacing:-.04em}
+header p{margin:0;color:#c8d6dc;max-width:720px}
+.wrap{max-width:1180px;margin:24px auto;padding:0 18px 50px}
+.notice{background:var(--warn);border:1px solid var(--warnline);border-radius:12px;padding:13px 16px;margin-bottom:18px;color:#654d1b;font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.tab{border:1px solid var(--line);background:#fff;color:#42515d;padding:9px 13px;border-radius:9px;cursor:pointer;font-weight:650}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{display:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:clamp(16px,3vw,26px)}
+.panel.active{display:block}.panel h2{margin:0 0 5px;font-size:23px;letter-spacing:-.025em}.sub{color:var(--muted);margin:0 0 20px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:#53616d;font-weight:700}
+input,select{width:100%;padding:11px 12px;border:1px solid #cbd5dc;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid #a7d3cc;border-color:var(--accent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+button.calc{background:var(--accent);border:0;color:#fff;padding:11px 17px;border-radius:9px;font-weight:700;cursor:pointer}
+button.reset{background:#eef2f4;border:1px solid var(--line);color:#34434e;padding:10px 14px;border-radius:9px;cursor:pointer}
+.result{margin-top:20px;padding:17px;background:var(--accent2);border:1px solid #c9e2dd;border-radius:12px;display:none}
+.result.show{display:block}.result .big{font-size:27px;font-weight:800;letter-spacing:-.04em;color:#13594f}
+.result p{margin:5px 0;color:#34534f}.breakdown{margin-top:10px;padding-top:10px;border-top:1px solid #c9e2dd;color:#425b57;font-size:13px;white-space:pre-line}
+.note{font-size:12px;color:var(--muted);margin-top:15px}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.guide-card{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fbfcfd}.guide-card h3{margin:0 0 8px;font-size:16px}.guide-card p{margin:6px 0;color:#52616d;font-size:13px}.guide-card ul{margin:8px 0 0;padding-left:19px;color:#52616d;font-size:13px}.formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf4f3;border:1px solid #d5e6e2;padding:11px 13px;border-radius:9px;margin:9px 0;font-size:14px;overflow-wrap:anywhere}.guide-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.guide-table th,.guide-table td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.guide-table th{color:#41515d;background:#f4f7f8}.guide-section{margin:22px 0 0}.guide-section h3{margin:0 0 8px;font-size:18px}.guide-section h4{margin:14px 0 5px;font-size:14px}@media(max-width:650px){.guide-grid{grid-template-columns:1fr}.guide-table{font-size:12px}}
+.full{grid-column:1/-1}.inlinecheck{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-top:12px}
+.inlinecheck input{width:auto}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.wrap{margin-top:16px}.panel{padding:16px}}
+
+.kpi{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfcfd}.kpi strong{display:block;font-size:24px;color:var(--accent)}.kpi span{font-size:12px;color:var(--muted)}
+.scenario{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;display:flex;justify-content:space-between;gap:12px;align-items:center}.scenario button{white-space:nowrap}
+@media print{header,.tabs,.notice,.actions,footer,#project,#variables,#formulas,#research{display:none!important}.wrap{max-width:none;margin:0;padding:0}.panel{display:none!important}#dashboard{display:block!important;border:0;box-shadow:none}.scenario button{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">High Rise Project · Design tools</div>
+  <h1>HIGHRISE <span style="color:#8fd0c5">/ CALC</span></h1>
+  <p>A connected preliminary design workspace for exploring your high-rise project parameters and calculations.</p>
+</header>
+<main class="wrap">
+<div class="notice"><strong>Preliminary / educational use only.</strong> These are simplified calculations transcribed from the reference document. They are not code checks or construction-ready designs. Have structural, fire, electrical, plumbing and vertical-transportation engineers verify inputs, assumptions and results against applicable codes and manufacturer data.</div>
+<nav class="tabs" aria-label="Calculators">
+<button class="tab active" data-tab="dashboard">Dashboard</button>
+<button class="tab" data-tab="project">Project settings</button>
+<button class="tab" data-tab="elevators">Elevators</button>
+<button class="tab" data-tab="elevator-area">Elevator sizing (area)</button>
+<button class="tab" data-tab="lobby">Elevator lobby</button>
+<button class="tab" data-tab="parking">Parking</button>
+<button class="tab" data-tab="columns">Columns</button>
+<button class="tab" data-tab="beams">Beams & slabs</button>
+<button class="tab" data-tab="electrical">Electrical</button>
+<button class="tab" data-tab="water">Water</button>
+<button class="tab" data-tab="generator">Generator & fuel</button>
+<button class="tab" data-tab="waste">Garbage</button>
+<button class="tab" data-tab="variables">Variable guide</button>
+<button class="tab" data-tab="formulas">Formula guide</button>
+<button class="tab" data-tab="research">Research</button>
+</nav>
+
+<section class="panel active" id="dashboard">
+<h2>Project dashboard</h2><p class="sub">A central overview of the current project profile and calculation results.</p>
+<div class="grid" id="dashboardStats">
+<div class="guide-card"><h3>Building profile</h3><p>44 floors · 643 m² typical floor · 4 basements</p><p>Mixed-use: hotel, apartments and commercial</p></div>
+<div class="guide-card"><h3>Calculation status</h3><p>Run individual calculators to populate results in this dashboard.</p></div>
+<div class="guide-card"><h3>Design coordination</h3><p>Use shared project settings to apply common values to relevant calculators. Review each calculator's assumptions before using its output.</p></div>
+<div class="guide-card"><h3>Project report</h3><p>Generate a printable summary of project settings and calculations.</p><button class="calc" onclick="generateReport()">Generate / print report</button></div>
+</div>
+<div class="guide-section"><h3>Latest calculation outputs</h3><div style="overflow-x:auto"><table class="guide-table"><thead><tr><th>Calculation</th><th>Latest result</th><th>Status</th></tr></thead><tbody id="dashboardResults"><tr><td colspan="3">No calculations run yet.</td></tr></tbody></table></div></div>
+<div class="guide-section"><h3>Scenario comparison</h3><p class="note">Save snapshots of your project settings to compare alternative building configurations.</p><div class="actions"><input id="scenarioName" placeholder="Scenario name (e.g. Option B)" style="max-width:260px"><button class="calc" onclick="saveScenario()">Save current scenario</button></div><div id="scenarioList"></div></div>
+</section>
+
+<section class="panel" id="project">
+<h2>Project settings</h2><p class="sub">Set the shared parameters for your current high-rise project. Saving stores these values in this browser on this device.</p>
+<div class="grid">
+<div class="field"><label>Project name</label><input id="projName" value="High-rise mixed-use project"></div>
+<div class="field"><label>Total above-ground floors</label><input id="projFloors" type="number" min="1" value="44"></div>
+<div class="field"><label>Typical floor area (m²)</label><input id="projArea" type="number" min="1" step="0.1" value="643"></div>
+<div class="field"><label>Basement levels</label><input id="projBasements" type="number" min="0" value="4"></div>
+<div class="field"><label>Primary building uses</label><input id="projUse" value="Hotel + apartments + commercial"></div>
+<div class="field"><label>Typical floor-to-floor height (m), optional</label><input id="projHeight" type="number" min="0" step="0.1" placeholder="Not specified"></div>
+</div>
+<div class="actions"><button class="calc" onclick="saveProjectSettings()">Save project settings</button><button class="reset" onclick="applyProjectSettings()">Apply to relevant calculators</button><button class="reset" onclick="loadProjectSettings()">Load saved settings</button></div>
+<p class="note">Applying settings updates the matching floor-area and floor-count inputs in the elevator area, lobby and column calculators. These are starting values only: adjust floors served, column load paths and occupancy-specific inputs to match each calculation's actual scope.</p>
+<div class="result" id="projectMsg"></div>
+</section>
+
+<section class="panel" id="elevators">
+<h2>Elevator calculation</h2><p class="sub">Uses the document's 5-minute up-peak method: capacity per elevator = (300 × Q) / RTT.</p>
+<div class="grid">
+<div class="field"><label>Total building population (people)</label><input id="epop" type="number" min="0" value="508"></div>
+<div class="field"><label>Up-peak demand (%)</label><input id="eup" type="number" min="0" max="100" value="12"></div>
+<div class="field"><label>Effective car capacity, Q (people)</label><input id="eq" type="number" min="1" value="10"></div>
+<div class="field"><label>Round-trip time, RTT (seconds)</label><input id="ertt" type="number" min="1" value="150"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcElevator()">Calculate elevators</button><button class="reset" onclick="resetFields('elevators',{epop:508,eup:12,eq:10,ertt:150})">Reset example</button></div>
+<div class="result" id="er"></div>
+<p class="note">Reference examples: apartment population 508, 12% up-peak, Q = 10 and RTT = 150 s; tower example uses 1,200 people and RTT = 80 s. The document describes a 13-person lift in its notes but calculates with Q = 10; this calculator uses the entered effective capacity Q.</p>
+</section>
+
+
+<section class="panel" id="elevator-area">
+<h2>Elevator sizing — floor-area method</h2><p class="sub">Uses the second document's formula: N = (A × F × C) / (226 × E). This is kept separate from the 5-minute up-peak method.</p>
+<div class="grid">
+<div class="field"><label>Area of each floor, A (m²)</label><input id="ea" type="number" min="0" value="607"></div>
+<div class="field"><label>Number of floors, F</label><input id="ef" type="number" min="1" value="30"></div>
+<div class="field"><label>Building type / capacity factor, C</label><select id="ec"><option value=".38">Hotel — 0.38</option><option value=".17">Apartment / condominium — 0.17</option><option value=".33">Office, single-purpose — 0.33</option><option value=".22">Office, diverse occupancy — 0.22</option><option value=".12">Hospital — 0.12</option><option value=".16">Parking garage — 0.16</option><option value="custom">Custom factor</option></select></div>
+<div class="field"><label>Custom capacity factor (used only if Custom selected)</label><input id="eccustom" type="number" min="0" step=".01" value=".38"></div>
+<div class="field"><label>Elevator car area, E (m²)</label><input id="ee" type="number" min=".01" step=".01" value="2.7"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcElevatorArea()">Calculate elevators</button><button class="reset" onclick="resetFields('elevator-area',{ea:607,ef:30,ec:'.38',eccustom:.38,ee:2.7})">Reset hotel example</button></div>
+<div class="result" id="ear"></div>
+<p class="note">Capacity factors transcribed from Table 1.0: office single-purpose 0.33; office diverse occupancy 0.22; apartment/condominium 0.17; hotel 0.38; hospital 0.12; parking garage 0.16. The source uses E = 2.7 m², described as 13 persons / 0.18 m². Its stated arithmetic should be checked: 13 × 0.18 = 2.34 m², not 2.7 m². The app defaults to the source's stated 2.7 m² so its examples can be reproduced.</p>
+</section>
+
+<section class="panel" id="lobby">
+<h2>Elevator lobby area</h2><p class="sub">Uses L = (0.45 × C × A × N) / O, as shown in the second document.</p>
+<div class="grid">
+<div class="field"><label>Building type / capacity factor, C</label><select id="lc"><option value=".38">Hotel — 0.38</option><option value=".17">Apartment — 0.17</option><option value=".33">Office, single-purpose — 0.33</option><option value=".22">Office, diverse occupancy — 0.22</option><option value=".12">Hospital — 0.12</option><option value=".16">Parking garage — 0.16</option><option value="custom">Custom factor</option></select></div>
+<div class="field"><label>Custom capacity factor</label><input id="lccustom" type="number" min="0" step=".01" value=".38"></div>
+<div class="field"><label>Net area of each floor, A (m²)</label><input id="la" type="number" min="0" value="607"></div>
+<div class="field"><label>Number of floors served from main lobby, N</label><input id="ln" type="number" min="1" value="30"></div>
+<div class="field"><label>Occupancy load, O (m²/person)</label><select id="lo"><option value="11">Hotel — 11</option><option value="23">Apartment — 23</option><option value="12">Hospital — 12</option><option value="1.5">Museum — 1.5</option><option value="14">Office — 14</option><option value="4">Retail — 4 (within source range 3–5)</option><option value="1.4">School — 1.4</option><option value="9">Dormitory — 9</option><option value="custom">Custom value</option></select></div>
+<div class="field"><label>Custom occupancy load (m²/person)</label><input id="locustom" type="number" min=".01" step=".1" value="11"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcLobby()">Calculate lobby area</button><button class="reset" onclick="resetFields('lobby',{lc:'.38',lccustom:.38,la:607,ln:30,lo:11,locustom:11})">Reset hotel example</button></div>
+<div class="result" id="lr"></div>
+<p class="note">Occupancy loads from Table 2.0: apartment 23; hotel 11; hospital 12; museum 1.5; office 14; retail 3–5; school 1.4; dormitory 9 m²/person. The result is a formula-based minimum area from the source, not a complete lobby layout or code-compliance check.</p>
+</section>
+
+<section class="panel" id="parking">
+<h2>Parking requirement</h2><p class="sub">Choose between the first document's area-per-space method and the second document's hotel/apartment room-count method.</p>
+<div class="field" style="max-width:360px;margin-bottom:14px"><label>Calculation method</label><select id="pmethod" onchange="toggleParkingMethod()"><option value="area">Area per parking space (first document)</option><option value="a4">Hotel + apartment rooms + podium (second document)</option></select></div>
+<div id="parea-method" class="grid">
+<div class="field"><label>Number of apartment units</label><input id="punits" type="number" min="0" value="203"></div>
+<div class="field"><label>Spaces per apartment</label><input id="prate" type="number" min="0" step=".1" value="1"></div>
+<div class="field"><label>Podium parking floor area (m², per floor)</label><input id="parea" type="number" min="0" value="3300"></div>
+<div class="field"><label>Number of podium parking floors</label><input id="pfloors" type="number" min="0" value="4"></div>
+<div class="field"><label>Area allowance per parking space (m²)</label><input id="pspace" type="number" min="1" value="50"></div>
+</div>
+<div id="pa4-method" class="grid" style="display:none">
+<div class="field"><label>Hotel floor area (m²)</label><input id="pharea" type="number" min="0" value="607"></div>
+<div class="field"><label>Hotel circulation allowance (%)</label><input id="phcirc" type="number" min="0" max="99" value="25"></div>
+<div class="field"><label>Hotel area per room (m²)</label><input id="phroomarea" type="number" min=".1" value="35"></div>
+<div class="field"><label>Number of hotel floors</label><input id="phfloors" type="number" min="0" value="30"></div>
+<div class="field"><label>Apartment 1BR units per floor</label><input id="p1br" type="number" min="0" value="2"></div>
+<div class="field"><label>Apartment 2BR units per floor</label><input id="p2br" type="number" min="0" value="1"></div>
+<div class="field"><label>Apartment 3BR units per floor</label><input id="p3br" type="number" min="0" value="1"></div>
+<div class="field"><label>Apartment floors</label><input id="pafloors" type="number" min="0" value="14"></div>
+<div class="field"><label>Podium floor area (m²)</label><input id="pparea" type="number" min="0" value="6676"></div>
+<div class="field"><label>Podium floors</label><input id="ppfloors" type="number" min="0" value="4"></div>
+<div class="field"><label>Area per podium parking space (m²)</label><input id="ppspace" type="number" min=".1" value="150"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcParking()">Calculate parking</button><button class="reset" onclick="resetParking()">Reset selected example</button></div>
+<div class="result" id="pr"></div>
+<p class="note">Second-document method transcribed as shown: hotel rooms + podium parking spaces + apartment rooms. The PDF's hotel example uses 607 m² floor area, 25% circulation, 35 m²/room and 30 floors; podium uses 6,676 m² × 4 floors / 150 m² per space; apartments use 4 units/floor × 14 floors = 56 units. The source has a small arithmetic inconsistency in the hotel remaining-area line (456 m² is shown, while the room-count line uses 465 / 35).</p>
+</section>
+
+<section class="panel" id="columns">
+<h2>Column preliminary area</h2><p class="sub">Applies the reference document's tributary-area expression. Enter the floor count carried by the column group and the grid spans.</p>
+<div class="grid">
+<div class="field"><label>Number of supported floors</label><input id="cfloors" type="number" min="1" value="32"></div>
+<div class="field"><label>Grid span X (m)</label><input id="cgridx" type="number" min=".1" step=".1" value="8.5"></div>
+<div class="field"><label>Grid span Y (m)</label><input id="cgridy" type="number" min=".1" step=".1" value="8.5"></div>
+<div class="field"><label>Document load factor</label><input id="cfactor" type="number" min=".1" step=".1" value="12.5"></div>
+<div class="field"><label>Document divisor</label><input id="cdiv" type="number" min=".1" step=".001" value="14.733"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcColumn()">Calculate column area</button><button class="reset" onclick="resetFields('columns',{cfloors:32,cgridx:8.5,cgridy:8.5,cfactor:12.5,cdiv:14.733})">Reset example</button></div>
+<div class="result" id="cr"></div>
+<p class="note">Transcription: (number of floors × grid span X × grid span Y × 12.5) / 14.733. The document's worked examples divide the numerical result by 1,000 to express an area in m², then select column dimensions separately. This simplified expression is not a substitute for tributary-load analysis, load combinations, stability, slenderness, reinforcement or code design.</p>
+</section>
+
+<section class="panel" id="beams">
+<h2>Beam & slab depth rules</h2><p class="sub">Calculates the span-to-depth ranges printed in the reference document. Results are preliminary proportions only.</p>
+<div class="grid">
+<div class="field"><label>Clear span, L (m)</label><input id="bl" type="number" min=".1" step=".1" value="8.5"></div>
+<div class="field"><label>Element / rule</label><select id="btype"><option value="ptslab">Post-tensioned slab · L/40 to L/50</option><option value="rcslab">RC slab · L/20 to L/30</option><option value="beam">Beam depth rule · L/10 to L/15</option></select></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcBeam()">Calculate depth range</button><button class="reset" onclick="resetFields('beams',{bl:8.5,btype:'ptslab'})">Reset example</button></div>
+<div class="result" id="br"></div>
+<p class="note">For 8.5 m, the document gives PT slab = 0.17–0.21 m (average about 0.19 m), RC slab = 0.28–0.42 m (average about 0.35 m), and its beam heading gives 0.56–0.85 m. The source labels the beam rule as “for post tension slabs”; confirm this interpretation with the original designer before relying on it.</p>
+</section>
+
+<section class="panel" id="electrical">
+<h2>Electrical load estimate</h2><p class="sub">Adds diversified residential and office loads using the factors in the document.</p>
+<div class="grid">
+<div class="field"><label>Apartment units</label><input id="aunits" type="number" min="0" value="203"></div>
+<div class="field"><label>Connected load per unit (kW)</label><input id="akw" type="number" min="0" step=".1" value="3.5"></div>
+<div class="field"><label>Residential diversity factor</label><input id="adiv" type="number" min="0" max="1" step=".01" value=".8"></div>
+<div class="field"><label>Office area (m²)</label><input id="oarea" type="number" min="0" value="15600"></div>
+<div class="field"><label>Office power density (W/m²)</label><input id="odensity" type="number" min="0" value="40"></div>
+<div class="field"><label>Office diversity factor</label><input id="odiv" type="number" min="0" max="1" step=".01" value=".9"></div>
+<div class="field"><label>Power factor</label><input id="pf" type="number" min=".01" max="1" step=".01" value=".9"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcElectrical()">Calculate loads</button><button class="reset" onclick="resetFields('electrical',{aunits:203,akw:3.5,adiv:.8,oarea:15600,odensity:40,odiv:.9,pf:.9})">Reset example</button></div>
+<div class="result" id="ar"></div>
+<p class="note">The document uses 3.5 kW/unit, residential diversity 0.80, office density 40 W/m² and office diversity 0.90. It converts kW to kVA by dividing by power factor.</p>
+</section>
+
+<section class="panel" id="water">
+<h2>Water storage estimate</h2><p class="sub">Domestic daily demand plus a separately entered fire reserve; calculates tank footprint from depth.</p>
+<div class="grid">
+<div class="field"><label>Residential occupants</label><input id="wres" type="number" min="0" value="463"></div>
+<div class="field"><label>Residential demand (L/person/day)</label><input id="wrrate" type="number" min="0" value="150"></div>
+<div class="field"><label>Office occupants</label><input id="woff" type="number" min="0" value="780"></div>
+<div class="field"><label>Office demand (L/person/day)</label><input id="worate" type="number" min="0" value="20"></div>
+<div class="field"><label>Domestic storage days</label><input id="wdays" type="number" min="0" step=".5" value="1"></div>
+<div class="field"><label>Fire reserve (m³)</label><input id="wfire" type="number" min="0" value="100"></div>
+<div class="field"><label>Tank water depth (m)</label><input id="wdepth" type="number" min=".1" step=".1" value="2"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcWater()">Calculate water storage</button><button class="reset" onclick="resetFields('water',{wres:463,wrrate:150,woff:780,worate:20,wdays:1,wfire:100,wdepth:2})">Reset example</button></div>
+<div class="result" id="wr"></div>
+<p class="note">The PDF's example: 85.05 m³ daily demand + 100 m³ fire reserve = 185.05 m³ for one day, with a 2 m depth giving approximately 92.5 m² footprint. Fire reserve and domestic storage requirements must be confirmed with the relevant authorities and engineers.</p>
+</section>
+
+<section class="panel" id="generator">
+<h2>Generator & fuel estimate</h2><p class="sub">Applies the reference document's allowances to the diversified building load.</p>
+<div class="grid">
+<div class="field"><label>Diversified building load (kW)</label><input id="gload" type="number" min="0" value="1310"></div>
+<div class="field"><label>Transient / common load allowance (%)</label><input id="gtrans" type="number" min="0" value="25"></div>
+<div class="field"><label>Motor starting allowance (%)</label><input id="gmotor" type="number" min="0" value="10"></div>
+<div class="field"><label>Power factor</label><input id="gpf" type="number" min=".01" max="1" step=".01" value=".9"></div>
+<div class="field"><label>Generator fuel consumption (L/kWh)</label><input id="gfuel" type="number" min="0" step=".01" value=".25"></div>
+<div class="field"><label>Generator rating for fuel estimate (kW)</label><input id="grating" type="number" min="0" value="2500"></div>
+<div class="field"><label>Fuel autonomy (hours)</label><input id="ghours" type="number" min="0" value="24"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcGenerator()">Calculate generator & fuel</button><button class="reset" onclick="resetFields('generator',{gload:1310,gtrans:25,gmotor:10,gpf:.9,gfuel:.25,grating:2500,ghours:24})">Reset example</button></div>
+<div class="result" id="gr"></div>
+<p class="note">The document example applies 25% and 10% allowances, then converts kW to kVA using PF 0.90 and selects a 2,250 kVA generator. Fuel is estimated at 0.25 L/kWh; actual consumption depends on manufacturer data and operating load.</p>
+</section>
+
+<section class="panel" id="waste">
+<h2>Garbage collection room estimate</h2><p class="sub">Calculates weekly waste volume and the required volume between collections.</p>
+<div class="grid">
+<div class="field"><label>Residential occupants</label><input id="gres" type="number" min="0" value="463"></div>
+<div class="field"><label>Residential waste (kg/person/day)</label><input id="grrate" type="number" min="0" step=".1" value=".5"></div>
+<div class="field"><label>Office occupants</label><input id="goff" type="number" min="0" value="780"></div>
+<div class="field"><label>Office waste (kg/person/day)</label><input id="gorate" type="number" min="0" step=".1" value=".2"></div>
+<div class="field"><label>Waste density (kg/m³)</label><input id="gdensity" type="number" min="1" value="150"></div>
+<div class="field"><label>Collections per week</label><input id="gcollect" type="number" min="1" value="2"></div>
+</div>
+<div class="actions"><button class="calc" onclick="calcWaste()">Calculate waste volume</button><button class="reset" onclick="resetFields('waste',{gres:463,grrate:.5,goff:780,gorate:.2,gdensity:150,gcollect:2})">Reset example</button></div>
+<div class="result" id="wrst"></div>
+<p class="note">The document uses 0.5 kg/person/day residential, 0.2 kg/person/day office, density 150 kg/m³ and collection twice weekly. Its recommended room size is 6 m × 6 m = 36 m²; the calculated storage volume is not itself a room layout.</p>
+</section>
+
+<section class="panel" id="variables">
+<h2>Variable & constant guide</h2><p class="sub">A reference for every calculator input, symbol, unit and fixed number. “Sheet constant” identifies a number retained from the calculation sheets; the Research page evaluates what independent technical guidance does—and does not—support.</p>
+<div class="guide-section"><h3>1. Elevator — 5-minute up-peak method</h3><table class="guide-table"><tr><th>Symbol / input</th><th>Meaning and unit</th><th>How it affects the result</th></tr>
+<tr><td>Population, P</td><td>Total people served by the lift system (people).</td><td>Higher population increases the number of people expected to travel.</td></tr><tr><td>Up-peak demand, U</td><td>Percentage of the total population expected to travel in the peak 5-minute period (%).</td><td>Higher percentage increases peak demand. Enter as a percentage; the app converts it to a decimal.</td></tr><tr><td>Effective car capacity, Q</td><td>Number of passengers treated as usable capacity per elevator trip (people).</td><td>Higher capacity increases each car's calculated handling capacity.</td></tr><tr><td>Round-trip time, RTT</td><td>Estimated time for a car to complete a representative round trip (seconds).</td><td>Longer RTT reduces the number of trips possible in five minutes.</td></tr><tr><td>300</td><td>Five-minute period expressed in seconds (5 × 60).</td><td>Fixed time window used by the five-minute method.</td></tr></table></div>
+<div class="guide-section"><h3>2. Elevator sizing — floor-area method</h3><table class="guide-table"><tr><th>Symbol / input</th><th>Meaning and unit</th><th>How it affects the result</th></tr><tr><td>N</td><td>Calculated number of elevators (cars).</td><td>Final value is rounded up to a whole car.</td></tr><tr><td>A</td><td>Area of one floor (m²).</td><td>Increasing the entered floor area increases the calculated number.</td></tr><tr><td>F</td><td>Number of floors included in the calculation (floors).</td><td>More floors increase the total area represented.</td></tr><tr><td>C</td><td>Capacity factor selected for the building use (dimensionless).</td><td>The source provides different factors for hotel, apartment, office, hospital and parking uses.</td></tr><tr><td>E</td><td>Elevator car area (m²).</td><td>A larger entered car area reduces the formula's calculated count.</td></tr><tr><td>226</td><td>Fixed divisor appearing in the calculation-sheet equation.</td><td>Retained exactly as printed in the source; its derivation is not explained there.</td></tr><tr><td>0.18 m²/person</td><td>Person-area figure mentioned in the source note for deriving car area.</td><td>The source's stated 13-person calculation gives 2.34 m², while it states E = 2.7 m². The app preserves 2.7 m² as the example input and flags the mismatch.</td></tr></table><p>Source capacity factors: office single-purpose 0.33; office diverse occupancy 0.22; apartment/condominium 0.17; hotel 0.38; hospital 0.12; parking garage 0.16.</p></div>
+<div class="guide-section"><h3>3. Elevator lobby area</h3><table class="guide-table"><tr><th>Symbol / input</th><th>Meaning and unit</th><th>How it affects the result</th></tr><tr><td>L</td><td>Formula-based lobby area (m²).</td><td>Output of the equation.</td></tr><tr><td>0.45</td><td>Fixed multiplier printed in the source formula.</td><td>Retained as a sheet constant; its derivation is not supplied.</td></tr><tr><td>C</td><td>Building-use capacity factor (dimensionless).</td><td>Selected from the source's building-type table.</td></tr><tr><td>A</td><td>Net area of each floor (m²).</td><td>Higher floor area increases the calculated lobby area.</td></tr><tr><td>N</td><td>Number of floors served from the main lobby (floors).</td><td>More floors served increases the calculated area.</td></tr><tr><td>O</td><td>Occupancy load factor (m²/person).</td><td>Appears in the denominator; a larger value reduces the calculated area.</td></tr></table><p>Source occupancy loads: apartment 23; hotel 11; hospital 12; museum 1.5; office 14; retail 3–5; school 1.4; dormitory 9 m²/person. The app's retail default is 4, within the source range.</p></div>
+<div class="guide-section"><h3>4. Parking</h3><h4>Method A — apartment spaces + podium area</h4><table class="guide-table"><tr><th>Input</th><th>Meaning and unit</th></tr><tr><td>Apartment units</td><td>Total residential units being counted (units).</td></tr><tr><td>Spaces per apartment</td><td>Assumed parking spaces allocated to each unit (spaces/unit).</td></tr><tr><td>Podium area</td><td>Parking floor area for one podium level (m²).</td></tr><tr><td>Podium floors</td><td>Number of podium levels included (floors).</td></tr><tr><td>Area per parking space</td><td>Gross area allowance per parking space (m²/space), as entered from the source assumption.</td></tr></table><h4>Method B — hotel + apartments + podium</h4><table class="guide-table"><tr><th>Input</th><th>Meaning and unit</th></tr><tr><td>Hotel floor area</td><td>Gross area of one hotel floor (m²).</td></tr><tr><td>Circulation allowance</td><td>Percentage of hotel floor area removed before estimating rooms (%).</td></tr><tr><td>Area per room</td><td>Assumed floor area allocated to one hotel room (m²/room).</td></tr><tr><td>Hotel floors</td><td>Number of hotel floors included (floors).</td></tr><tr><td>1BR / 2BR / 3BR per floor</td><td>Counts of one-, two- and three-bedroom apartment units on each typical floor (units/floor).</td></tr><tr><td>Apartment floors</td><td>Number of apartment floors included (floors).</td></tr><tr><td>Podium floor area / floors</td><td>Area of one podium level (m²) and number of podium levels.</td></tr><tr><td>Area per podium space</td><td>Podium area allowance per parking space (m²/space).</td></tr></table><p>The second method adds estimated hotel rooms, apartment units and podium spaces as if each equals one parking space, matching the source's example. This is a source assumption, not a universal parking ratio.</p></div>
+<div class="guide-section"><h3>5. Preliminary column area</h3><table class="guide-table"><tr><th>Symbol / input</th><th>Meaning and unit</th></tr><tr><td>Supported floors</td><td>Number of floors represented by the selected column (floors).</td></tr><tr><td>Grid span X / Y</td><td>Two perpendicular grid dimensions used in the expression (m).</td></tr><tr><td>12.5</td><td>Numerical load factor printed in the source expression; the source does not provide a full derivation or unit explanation.</td></tr><tr><td>14.733</td><td>Fixed divisor printed in the source expression; its derivation is not explained.</td></tr><tr><td>1,000</td><td>Additional divisor used by the source's worked examples to express the numerical result as m².</td></tr><tr><td>Calculated area</td><td>Preliminary area estimate (m²), not a final column side dimension.</td></tr></table></div>
+<div class="guide-section"><h3>6. Beam & slab depth rules</h3><table class="guide-table"><tr><th>Input / constant</th><th>Meaning and unit</th></tr><tr><td>L</td><td>Entered span (m). The source labels it as clear span; confirm the span definition used for the real structural system.</td></tr><tr><td>PT slab ratios</td><td>L/50 to L/40, as transcribed from the source.</td></tr><tr><td>RC slab ratios</td><td>L/30 to L/20, as transcribed from the source.</td></tr><tr><td>Beam ratios</td><td>L/15 to L/10, as interpreted from the source's beam heading and example.</td></tr><tr><td>Midpoint</td><td>Arithmetic average of the two estimated depths; shown for reference only.</td></tr></table></div>
+<div class="guide-section"><h3>7. Electrical load estimate</h3><table class="guide-table"><tr><th>Input / symbol</th><th>Meaning and unit</th></tr><tr><td>Apartment units</td><td>Number of residential units (units).</td></tr><tr><td>Connected load per unit</td><td>Assumed installed electrical load per apartment (kW/unit).</td></tr><tr><td>Residential diversity factor</td><td>Fraction of connected residential load assumed coincident at the calculation peak (dimensionless, usually entered 0–1).</td></tr><tr><td>Office area</td><td>Office floor area represented (m²).</td></tr><tr><td>Office power density</td><td>Assumed office load per floor area (W/m²).</td></tr><tr><td>Office diversity factor</td><td>Fraction of office connected load used in the diversified estimate (dimensionless).</td></tr><tr><td>Power factor, PF</td><td>Ratio used to convert real power (kW) to apparent power (kVA).</td></tr><tr><td>1,000</td><td>Conversion from watts to kilowatts (W ÷ 1,000).</td></tr></table></div>
+<div class="guide-section"><h3>8. Water storage</h3><table class="guide-table"><tr><th>Input / symbol</th><th>Meaning and unit</th></tr><tr><td>Residential / office occupants</td><td>People counted in each occupancy group.</td></tr><tr><td>Demand rates</td><td>Daily water use per person (L/person/day).</td></tr><tr><td>1,000</td><td>Litres per cubic metre; divides litres by 1,000 to obtain m³.</td></tr><tr><td>Storage days</td><td>Number of days of domestic demand to store (days).</td></tr><tr><td>Fire reserve</td><td>Separate fire-water volume added to domestic storage (m³).</td></tr><tr><td>Tank water depth</td><td>Assumed usable water depth for estimating footprint (m).</td></tr></table></div>
+<div class="guide-section"><h3>9. Generator & fuel estimate</h3><table class="guide-table"><tr><th>Input / symbol</th><th>Meaning and unit</th></tr><tr><td>Diversified building load</td><td>Starting real-power demand (kW).</td></tr><tr><td>Transient / common allowance</td><td>Percentage added to account for the allowance described in the source (%).</td></tr><tr><td>Motor starting allowance</td><td>Additional percentage applied after the first allowance (%).</td></tr><tr><td>Power factor</td><td>Used to convert adjusted kW to kVA.</td></tr><tr><td>Fuel consumption</td><td>Entered generator fuel rate (L/kWh), as a simplified estimate.</td></tr><tr><td>Generator rating</td><td>Generator output rating used in the fuel-rate multiplication (kW).</td></tr><tr><td>Fuel autonomy</td><td>Desired operating duration for the fuel estimate (hours).</td></tr></table></div>
+<div class="guide-section"><h3>10. Garbage collection</h3><table class="guide-table"><tr><th>Input / symbol</th><th>Meaning and unit</th></tr><tr><td>Residential / office occupants</td><td>People included in each waste stream.</td></tr><tr><td>Waste rates</td><td>Waste mass generated per person per day (kg/person/day).</td></tr><tr><td>7</td><td>Days per week, used to convert daily waste to weekly waste.</td></tr><tr><td>Waste density</td><td>Assumed mass per unit volume (kg/m³); converts waste mass to volume.</td></tr><tr><td>Collections per week</td><td>Number of collection events each week; weekly volume is divided by this value to estimate volume between collections.</td></tr></table></div>
+</section>
+
+<section class="panel" id="formulas">
+<h2>How each formula works</h2><p class="sub">Step-by-step explanations of the equations currently used by the calculators. The equations and constants are transcribed from the uploaded calculation sheets; where a derivation is not provided, that limitation is stated rather than inferred.</p>
+<div class="guide-section"><h3>1. Elevator — 5-minute up-peak method</h3><div class="formula">People to move = P × (U / 100)<br>Capacity per car in 5 min = (300 × Q) / RTT<br>Elevators required = People to move / Capacity per car</div><p>First convert the up-peak percentage into a decimal and multiply it by the total population. Next, estimate how many passengers one elevator can carry during a 300-second window by multiplying the effective car capacity by 300 and dividing by round-trip time. Divide the peak people demand by that per-car capacity. The app rounds the final count upward because a fraction of an elevator cannot be provided.</p><p><strong>Interpretation:</strong> if the round-trip time increases, each car completes fewer trips within five minutes, so the estimated number of cars increases. This simplified method does not replace a full lift traffic study.</p></div>
+<div class="guide-section"><h3>2. Elevator sizing — floor-area method</h3><div class="formula">N = (A × F × C) / (226 × E)</div><p>Multiply the area of one floor by the number of floors to obtain the total floor area represented. Multiply that by the building-use capacity factor. Divide the result by the product of the sheet constant 226 and the elevator car area E. Finally, round the result upward to a whole elevator.</p><p><strong>Research finding:</strong> the document does not explain the derivation or units of 226. It also describes E = 2.7 m² as 13 persons divided by 0.18 m²/person, although that multiplication gives 2.34 m². The app retains the stated 2.7 m² default and the formula exactly as supplied.</p></div>
+<div class="guide-section"><h3>3. Elevator lobby area</h3><div class="formula">L = (0.45 × C × A × N) / O</div><p>Multiply the fixed factor 0.45, the building-use capacity factor, the net floor area and the number of floors served from the main lobby. Divide that product by the occupancy load in m²/person. The result is the formula-based lobby area in square metres.</p><p>Because O is in the denominator, a larger occupancy-load value produces a smaller calculated lobby area. The source does not explain the derivation of 0.45 or establish whether the resulting area is a complete lobby design.</p></div>
+<div class="guide-section"><h3>4. Parking — Method A: apartment + podium</h3><div class="formula">Apartment spaces = Apartment units × Spaces per apartment<br>Podium spaces = (Podium area per floor × Podium floors) / Area per space<br>Total = Apartment spaces + Podium spaces</div><p>Calculate the apartment parking allowance by multiplying the number of units by the assumed spaces per unit. Calculate the total podium parking area by multiplying one podium floor area by the number of podium floors. Divide this total area by the entered area allowance per space. Add the two results and round the overall total upward.</p><p>The area-per-space figure is a gross planning allowance and must be defined consistently: it may include circulation depending on the source assumption. This simple equation does not separately model ramps, accessible bays, loading, columns or local parking rules.</p></div>
+<div class="guide-section"><h3>5. Parking — Method B: hotel + apartments + podium</h3><div class="formula">Hotel net area/floor = Hotel floor area × (1 − circulation % / 100)<br>Rooms/floor = floor(Hotel net area / Area per room)<br>Total hotel rooms = Rooms/floor × Hotel floors<br>Apartment units = (1BR + 2BR + 3BR per floor) × Apartment floors<br>Podium spaces = (Podium area × Podium floors) / Area per podium space<br>Total = Hotel rooms + Apartment units + Podium spaces</div><p>Remove the circulation percentage from the hotel floor area, divide the remaining area by the assumed area per room, and take the whole-number room count per floor. Multiply by the hotel floors. Add the apartment typologies per floor and multiply by apartment floors. Estimate podium spaces from total podium area divided by area per space. Add all three components.</p><p><strong>Research finding:</strong> the source adds one parking space for every hotel room and apartment unit. The app mirrors that assumption; it is not a universal standard. The source's example also shows 456 m² remaining but uses 465 ÷ 35 for its room count, so its example contains an arithmetic inconsistency.</p></div>
+<div class="guide-section"><h3>6. Preliminary column area</h3><div class="formula">Raw value = (Supported floors × Grid X × Grid Y × 12.5) / 14.733<br>Area shown = Raw value / 1,000</div><p>Multiply the number of supported floors by the two grid spans and the source factor 12.5. Divide by 14.733. The app then divides the numerical result by 1,000, following the source's worked-example conversion, and displays the result as a preliminary area in m².</p><p>The uploaded source does not fully define the units or derivation of 12.5 and 14.733. This is therefore a transcription of its preliminary expression, not a structural design equation suitable for determining final column dimensions or reinforcement.</p></div>
+<div class="guide-section"><h3>7. Beam & slab depth rules</h3><div class="formula">Post-tensioned slab: depth range = L/50 to L/40<br>RC slab: depth range = L/30 to L/20<br>Beam rule: depth range = L/15 to L/10</div><p>Take the entered span L and divide it by the two ratio denominators to obtain the lower and upper preliminary depth estimates. The app also displays their arithmetic midpoint. The larger depth corresponds to the smaller denominator.</p><p>The source's beam-rule heading is ambiguous; its example gives approximately 0.56–0.85 m for an 8.5 m span. Confirm the intended structural element and ratio with the project engineer.</p></div>
+<div class="guide-section"><h3>8. Electrical load estimate</h3><div class="formula">Residential connected = Units × kW/unit<br>Residential diversified = Residential connected × Residential diversity<br>Office connected = (Office area × W/m²) / 1,000<br>Office diversified = Office connected × Office diversity<br>Total diversified kW = Residential diversified + Office diversified<br>Apparent load kVA = Total diversified kW / PF</div><p>Estimate the connected residential load from unit count and assumed load per unit, then apply the residential diversity factor. Estimate office connected load from floor area and power density, converting watts to kilowatts by dividing by 1,000. Apply office diversity, add the two diversified loads, and divide by power factor to estimate apparent load in kVA.</p></div>
+<div class="guide-section"><h3>9. Water storage estimate</h3><div class="formula">Residential demand = Residents × L/person/day / 1,000<br>Office demand = Office occupants × L/person/day / 1,000<br>Domestic storage = (Residential + Office daily demand) × Storage days<br>Total storage = Domestic storage + Fire reserve<br>Tank footprint = Total storage / Water depth</div><p>Calculate each group's daily water demand and convert litres to cubic metres. Add the residential and office demands, multiply by the number of storage days, then add the separately entered fire reserve. Divide total storage volume by the assumed water depth to estimate a simple tank footprint.</p><p>The footprint excludes freeboard, tank walls, compartments, access and structural allowances. Fire reserve and domestic storage criteria require project-specific confirmation.</p></div>
+<div class="guide-section"><h3>10. Generator & fuel estimate</h3><div class="formula">Adjusted kW = Load × (1 + transient % / 100) × (1 + motor % / 100)<br>Estimated kVA = Adjusted kW / PF<br>Fuel per hour = Generator rating (kW) × Fuel rate (L/kWh)<br>Total fuel = Fuel per hour × Autonomy hours</div><p>The calculator applies the transient/common allowance first and the motor-starting allowance second. It then divides adjusted real power by power factor to estimate apparent power. For fuel, it multiplies the entered generator rating by the entered fuel-consumption rate to estimate litres per hour, then multiplies by the desired autonomy hours.</p><p>This fuel calculation assumes the entered consumption rate can be applied to the entered rating. Actual fuel use depends on the specific generator model and operating load; use manufacturer fuel curves for design.</p></div>
+<div class="guide-section"><h3>11. Garbage collection volume</h3><div class="formula">Residential weekly mass = Residents × kg/person/day × 7<br>Office weekly mass = Office occupants × kg/person/day × 7<br>Volume = Weekly mass / Waste density<br>Required volume per interval = Total weekly volume / Collections per week</div><p>Estimate each occupancy group's weekly waste mass by multiplying people by the daily waste rate and seven days. Divide each mass by the assumed waste density to convert kilograms into cubic metres. Add the volumes and divide by the number of weekly collections to estimate the volume accumulated between collections.</p><p>Allow additional room for bins, segregation, movement, cleaning and collection access. The volume result is not a complete room layout.</p></div>
+<div class="notice" style="margin-top:22px"><strong>Important:</strong> these pages explain how the app's calculation-sheet formulas operate; they do not certify the formulas, their constants, or their suitability for this high-rise. Confirm every design assumption and all safety-critical calculations with qualified engineers and applicable local requirements.</div>
+</section>
+
+
+<section class="panel" id="research">
+<h2>Research & technical basis</h2>
+<p class="sub">Independent technical references are used here to test and contextualize the calculation methods. This is a preliminary literature review, not a certification of the equations or a substitute for Ethiopian codes, project-specific engineering, or specialist design.</p>
+<div class="notice"><strong>How to read this page:</strong> “Supported” means an independent reference confirms the underlying engineering principle or method. “Partly supported” means the general approach is recognized but the exact coefficient or simplified equation is not established. “Not independently verified” means the available references do not establish the exact formula or constants in the calculation sheets.</div>
+<div class="guide-section">
+<h3>1. Elevator traffic — 5-minute up-peak method</h3>
+<p><strong>Research finding: Supported in principle.</strong> The CIBSE Guide D describes up-peak handling capacity as the number of passengers a lift system can move during a five-minute peak period. It gives the single-car relationship <span class="formula">UPPHC = (300 × P) / RTT</span>, where P is average passengers in the car and RTT is round-trip time in seconds. This directly supports the calculator's 300-second handling-capacity expression. CIBSE also explains that RTT depends on travel distance, probable stops, door operation and passenger transfer time. <a href="https://studylib.net/doc/28380362/cibse-guide-d--2020-" target="_blank" rel="noopener">Read CIBSE Guide D extract</a>.</p>
+<p><strong>Design implication:</strong> the calculation is a useful first-pass traffic estimate, but its quality depends on realistic building population, peak arrival percentage, car loading and a credible RTT. CIBSE cautions that population assumptions should reflect actual occupancy rather than simply the maximum physical capacity. A mixed-use tower should assess hotel, residential, office and public destinations, traffic patterns, lift zoning and service lifts separately.</p>
+</div>
+<div class="guide-section">
+<h3>2. Elevator sizing — floor-area factor formula</h3>
+<p><strong>Research finding: Exact formula not independently verified.</strong> The calculation-sheet expression <span class="formula">N = (A × F × C) / (226 × E)</span> and its particular capacity factors could not be matched to a recognized elevator-traffic method in the independent references reviewed. The CIBSE / ISO-oriented approach is based on passenger demand, handling capacity, interval and round-trip time, rather than relying only on floor area and a single building-use factor. <a href="https://studylib.net/doc/28380362/cibse-guide-d--2020-" target="_blank" rel="noopener">CIBSE Guide D — lift traffic design</a>; <a href="https://elevatorworld.com/article/iso-8100-322020-guidance/" target="_blank" rel="noopener">ISO 8100-32 guidance overview</a>.</p>
+<p><strong>Design implication:</strong> retain this method as a comparative early estimate only. The constant 226 and the factor table need a traceable technical reference before being treated as a design basis. The car-area arithmetic note also needs clarification: 13 × 0.18 m²/person equals 2.34 m², not 2.7 m².</p>
+</div>
+<div class="guide-section">
+<h3>3. Elevator lobby area</h3>
+<p><strong>Research finding: Lobby planning principle supported; exact equation not verified.</strong> CIBSE Guide D recommends a dedicated lift waiting area that is not used as a through-route. It discusses sizing a lobby to accommodate a full car load waiting while another full car load disembarks, and gives an indicative density around 1.4 persons/m² for comfortable-to-dense waiting. <a href="https://studylib.net/doc/28112421/cibse-guide-d-transportation-systems-in-buildings--2025-" target="_blank" rel="noopener">CIBSE Guide D 2025 extract</a>.</p>
+<p>The calculation-sheet formula <span class="formula">L = (0.45 × C × A × N) / O</span>, including the 0.45 multiplier and its occupancy-load table, was not independently established by the references reviewed. Its O values should not be confused with the queue-density recommendation: occupancy load factors for building use and passenger waiting density describe different things.</p>
+<p><strong>Design implication:</strong> use the equation as an initial cross-check only. Test the actual lobby geometry, lift grouping, passenger queue, door clearances, wheelchair circulation, fire egress and peak arrival/discharge condition.</p>
+</div>
+<div class="guide-section">
+<h3>4. Parking — hotel, apartment and podium estimates</h3>
+<p><strong>Research finding: Demand-estimation approach supported; fixed one-space-per-room/unit assumption not universal.</strong> The Institute of Transportation Engineers (ITE) publishes a Parking Generation Manual that estimates peak parking demand by land use using observed data. Its data are separated by land-use category, time period and setting, and it identifies different independent variables for residential uses (such as dwelling units or residents) and lodging (such as rooms or occupied rooms). <a href="https://www.ite.org/technical-resources/topics/trip-and-parking-generation-v2/parking-generation-info1/" target="_blank" rel="noopener">ITE Parking Generation Manual overview</a>; <a href="https://www.ite.org/technical-resources/topics/trip-and-parking-generation-v2/" target="_blank" rel="noopener">ITE trip and parking generation resources</a>.</p>
+<p>ITE also notes that parking accumulation varies by land use and time: residential demand commonly peaks overnight, while restaurants peak around meal periods. This matters for a mixed-use building because hotel, apartment, retail, restaurant and office demand may not peak at the same time. <a href="https://www.ite.org/technical-resources/topics/trip-and-parking-generation/parking-occupancy-data-collection/" target="_blank" rel="noopener">ITE parking occupancy data collection</a>.</p>
+<p><strong>Design implication:</strong> the calculation-sheet total of hotel rooms + apartment units + podium spaces assumes one parking space for every room and every apartment. Treat that as a scenario, not a verified parking requirement. A project-specific parking study should consider local planning requirements, vehicle ownership, transit access, hotel occupancy, staff, visitors, restaurant/event demand, accessible bays, loading, taxi/drop-off and shared-parking potential. The podium area-per-space factor must state whether ramps, aisles, columns and circulation are included.</p>
+</div>
+<div class="guide-section">
+<h3>5. Preliminary column area and tributary area</h3>
+<p><strong>Research finding: Tributary-area principle supported; exact equation not independently verified.</strong> FEMA engineering guidance explains that a column's tributary area is bounded by imaginary lines halfway to adjacent columns or load-bearing walls. It then describes multiplying tributary areas by applicable floor loads to estimate the loads carried by supports. <a href="https://www.fema.gov/sites/default/files/2020-08/fema259_complete_rev.pdf" target="_blank" rel="noopener">FEMA — Engineering Principles and Practices</a>.</p>
+<p>The calculation-sheet expression using supported floors, two grid spans, 12.5 and 14.733, followed by division by 1,000, is not a complete tributary-load or reinforced-concrete column design procedure. The units and derivation of those constants are not established in the sheet or in the reference reviewed.</p>
+<p><strong>Design implication:</strong> use the calculator only to understand the supplied preliminary expression. Actual high-rise column design requires floor-by-floor dead and live loads, load combinations, material strengths, axial force and bending interaction, slenderness, second-order effects, lateral-system interaction, fire requirements and code checks by a structural engineer.</p>
+</div>
+<div class="guide-section">
+<h3>6. Beam and slab span-to-depth estimates</h3>
+<p><strong>Research finding: Span-to-depth proportioning is an established preliminary concept; the exact ranges depend on structural conditions.</strong> ACI-related research explains that span-depth expressions are used to control deflection and depend on reinforcement ratio, support conditions, applied loading, cracking, long-term effects and deflection limits. <a href="https://www.concrete.org/publications/internationalconcreteabstractsportal.aspx?id=51663102&amp;m=details" target="_blank" rel="noopener">ACI Structural Journal abstract — span-depth ratios</a>.</p>
+<p>Published ACI-based summaries show that minimum slab thickness ratios vary with support condition—for example, a simply supported one-way slab differs from a continuous slab or cantilever. This demonstrates why a single L/n range cannot be applied to every floor system. <a href="https://www.mdpi.com/2075-5309/15/13/2157" target="_blank" rel="noopener">Buildings journal review of ACI slab thickness criteria</a>.</p>
+<p><strong>Design implication:</strong> the sheet's PT slab L/50–L/40, RC slab L/30–L/20 and beam L/15–L/10 values are only early proportions. Final sizing must consider the actual system (one-way, two-way, flat plate, beam-slab, post-tensioned), continuity, loading, punching shear, deflection, vibration, fire resistance and service coordination. The beam label in the supplied sheet remains ambiguous.</p>
+</div>
+<div class="guide-section">
+<h3>7. Electrical load estimate</h3>
+<p><strong>Research finding: Diversity and demand estimation are recognized concepts, but simple area/unit multipliers are not sufficient for final design.</strong> ASHRAE explains that building system loads vary with climate, envelope, orientation, occupancy, ventilation and internal gains. Its load-calculation guidance emphasizes calculating the actual peak loads rather than applying one universal multiplier. <a href="https://www.ashrae.org/technical-resources/technical-faqs" target="_blank" rel="noopener">ASHRAE technical FAQs — load calculations</a>.</p>
+<p><strong>Design implication:</strong> the calculator's apartment kW/unit and office W/m² inputs are planning assumptions. They do not replace electrical connected-load schedules, demand factors under the applicable electrical code, motor starting, lifts, pumps, kitchens, HVAC, fire/life-safety systems, emergency loads, harmonics or power-quality assessment. A qualified electrical engineer should establish the final diversified demand and transformer/generator selection.</p>
+</div>
+<div class="guide-section">
+<h3>8. Water demand and storage</h3>
+<p><strong>Research finding: Occupancy-based demand and storage-duration calculations are recognized; rates must be building-specific.</strong> WHO guidance discusses the quantity of domestic water needed for health and hygiene, while CIBSE Guide G addresses building water services and storage. CIBSE material notes that tank sizing should consider demand, occupancy patterns, usage turnover, appliance specification and refill reliability. <a href="https://www.who.int/publications/i/item/9789240015241" target="_blank" rel="noopener">WHO — Domestic water quantity, service level and health</a>; <a href="https://www.cibse.org/knowledge-research/knowledge-portal/guide-g-public-health-and-plumbing-engineering-2014/" target="_blank" rel="noopener">CIBSE Guide G</a>; <a href="https://www.cibse.org/media/nf2ngepq/sophe_journal-vol-15-issue-5.pdf" target="_blank" rel="noopener">CIBSE/SOPHE technical perspective on cold-water storage</a>.</p>
+<p><strong>Design implication:</strong> the simple residents × litres/person/day × days equation is a transparent way to estimate domestic storage volume, but daily rates and storage days should be selected for the actual hotel/apartment/retail mix, supply interruptions, conservation fixtures and local requirements. Fire water should be calculated and stored according to the applicable fire strategy and code; it should not be casually merged with domestic demand. Tank footprint also needs freeboard, compartments, access, structural support and maintenance clearances.</p>
+</div>
+<div class="guide-section">
+<h3>9. Generator and fuel estimate</h3>
+<p><strong>Research finding: The calculation principles are basic electrical relationships, but the selected allowances and fuel rate are equipment- and load-dependent.</strong> Dividing real power (kW) by power factor gives apparent power (kVA), but generator selection must account for load steps, motor starting, transient voltage/frequency response, ambient/site derating, harmonics, operating mode and redundancy. ASHRAE's load-calculation guidance reinforces that actual peak loads depend on building and operating conditions. <a href="https://www.ashrae.org/technical-resources/technical-faqs" target="_blank" rel="noopener">ASHRAE load-calculation guidance</a>.</p>
+<p><strong>Design implication:</strong> the 25%, 10% and 0.25 L/kWh allowances in the calculator should be treated as editable assumptions, not generic equipment guarantees. Select equipment from manufacturer performance data and a coordinated essential-load schedule; use the manufacturer's fuel-consumption curve at the intended loading.</p>
+</div>
+<div class="guide-section">
+<h3>10. Solid-waste volume estimate</h3>
+<p><strong>Research finding: The mass-to-volume conversion is mathematically valid; waste generation rates and density are project-specific.</strong> The calculator estimates weekly mass from occupancy and a daily generation rate, then divides by bulk density to estimate volume. The arithmetic is a planning model, but the assumed kilograms per person per day and density need local evidence, waste-stream separation and collection-frequency confirmation.</p>
+<p><strong>Design implication:</strong> for this mixed-use tower, estimate residential, hotel, office, restaurant and retail waste separately where possible. Allow for sorting/recycling, food waste, secure holding, wash-down, ventilation, pest control, fire safety, trolley movement and collection vehicle access. The volume result alone does not determine the required waste-room area.</p>
+</div>
+<div class="guide-section">
+<h3>Research summary — what is safe to rely on at this stage?</h3>
+<table class="guide-table"><tr><th>Calculation</th><th>Research assessment</th><th>Appropriate use now</th></tr>
+<tr><td>5-minute elevator up-peak</td><td>Underlying handling-capacity relationship corroborated by CIBSE</td><td>Early traffic estimate; validate population, RTT and lift zoning</td></tr>
+<tr><td>Elevator area-factor equation</td><td>Exact equation and constants not independently verified</td><td>Comparison only; do not use as sole lift-count basis</td></tr>
+<tr><td>Elevator lobby equation</td><td>Lobby planning principles supported; exact equation not verified</td><td>Initial area check plus passenger-flow/layout study</td></tr>
+<tr><td>Parking</td><td>Land-use demand approach supported; fixed ratios are context-dependent</td><td>Scenario comparison; obtain local parking criteria and demand study</td></tr>
+<tr><td>Column area expression</td><td>Tributary-area principle supported; supplied constants not verified</td><td>Conceptual reference only; not member design</td></tr>
+<tr><td>Beam/slab proportions</td><td>Span-depth approach supported; ratios depend on system and conditions</td><td>Early massing/coordination only</td></tr>
+<tr><td>Electrical, water, generator and waste</td><td>General calculation principles supported; input rates need project evidence</td><td>Preliminary service-space planning and option testing</td></tr></table>
+</div>
+<div class="notice" style="margin-top:22px"><strong>Project-specific next step:</strong> before treating any output as a design requirement, reconcile it with the current Ethiopian building and fire regulations, Addis Ababa planning requirements, relevant international standards adopted by the project, supplier data and signed calculations from the responsible engineers.</div>
+</section>
+
+<footer>HIGHRISE / CALC · Preliminary calculators · Variable guide · Formula guide · Independent research review</footer>
+<footer>Vibe coded by Yohannes</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), val=id=>Number($(id).value);
+function show(id,title,lines){const e=$(id);e.innerHTML='<div class="big">'+title+'</div><div class="breakdown">'+lines+'</div>';e.classList.add('show');if(typeof updateDashboard==='function')updateDashboard()}
+function num(n,d=2){return Number(n).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:0})}
+function resetFields(panel,values){Object.entries(values).forEach(([k,v])=>$(k).value=v);const r=$(panel).querySelector('.result');r.classList.remove('show')}
+const resultMap=[['Elevators','er'],['Elevator sizing (area)','ear'],['Elevator lobby','lr'],['Parking','pr'],['Columns','cr'],['Beams & slabs','br'],['Electrical','ar'],['Water','wr'],['Generator & fuel','gr'],['Garbage','wrst']];
+function projectData(){return {name:$('projName').value,floors:Number($('projFloors').value),area:Number($('projArea').value),basements:Number($('projBasements').value),use:$('projUse').value,height:$('projHeight').value};}
+function saveProjectSettings(){const d=projectData();if(!d.floors||!d.area||d.floors<1||d.area<=0||d.basements<0)return alert('Check the project floor, area and basement values.');localStorage.setItem('highriseProjectSettings',JSON.stringify(d));show('projectMsg','Project settings saved','Saved in this browser. Use “Apply to relevant calculators” to populate matching inputs.');updateDashboard();}
+function loadProjectSettings(){const d=JSON.parse(localStorage.getItem('highriseProjectSettings')||'null');if(!d)return alert('No saved project settings found in this browser.');$('projName').value=d.name;$('projFloors').value=d.floors;$('projArea').value=d.area;$('projBasements').value=d.basements;$('projUse').value=d.use;$('projHeight').value=d.height||'';show('projectMsg','Saved settings loaded','Project settings restored from this browser.');updateDashboard();}
+function applyProjectSettings(){const d=projectData();if(!d.floors||!d.area||d.floors<1||d.area<=0)return alert('Enter valid project floors and typical floor area.');$('ea').value=d.area;$('ef').value=d.floors;$('la').value=d.area;$('ln').value=d.floors;$('cfloors').value=d.floors;saveProjectSettings();show('projectMsg','Settings applied','Typical floor area and total floors copied to elevator-area and lobby calculators; supported floor count copied to the preliminary column calculator. Review each calculator scope before calculating.');}
+function updateDashboard(){const d=projectData();const profile=`<div class="kpi"><strong>${d.floors||'—'}</strong><span>Above-ground floors</span></div><div class="kpi"><strong>${d.area?num(d.area)+' m²':'—'}</strong><span>Typical floor area</span></div><div class="kpi"><strong>${d.basements??'—'}</strong><span>Basement levels</span></div><div class="kpi"><strong>${d.use||'—'}</strong><span>Building uses</span></div>`;const stats=$('dashboardStats');if(stats)stats.innerHTML=profile+`<div class="guide-card"><h3>Project</h3><p>${d.name||'Unnamed project'}</p><p>${d.height?d.height+' m floor-to-floor (entered)':'Floor-to-floor height not entered'}</p></div><div class="guide-card"><h3>Calculation status</h3><p>Results update as you run calculators.</p></div><div class="guide-card"><h3>Project report</h3><p>Print a summary of saved settings and available results.</p><button class="calc" onclick="generateReport()">Generate / print report</button></div>`;const rows=resultMap.map(([name,id])=>{const el=$(id);return `<tr><td>${name}</td><td>${el&&el.classList.contains('show')?el.querySelector('.big').textContent:'—'}</td><td>${el&&el.classList.contains('show')?'Calculated':'Not calculated'}</td></tr>`}).join('');$('dashboardResults').innerHTML=rows;renderScenarios();}
+function saveScenario(){const d=projectData(),name=$('scenarioName').value.trim()||`Scenario ${new Date().toLocaleString()}`;let list=JSON.parse(localStorage.getItem('highriseScenarios')||'[]');list.push({name,...d});localStorage.setItem('highriseScenarios',JSON.stringify(list));$('scenarioName').value='';renderScenarios();}
+function renderScenarios(){const host=$('scenarioList');if(!host)return;const list=JSON.parse(localStorage.getItem('highriseScenarios')||'[]');host.innerHTML=list.length?list.map((x,i)=>`<div class="scenario"><div><strong>${x.name}</strong><div class="note">${x.floors} floors · ${num(x.area)} m²/floor · ${x.basements} basements · ${x.use}</div></div><button class="reset" onclick="restoreScenario(${i})">Load</button><button class="reset" onclick="deleteScenario(${i})">Delete</button></div>`).join(''):'<p class="note">No saved scenarios yet.</p>';}
+function restoreScenario(i){const x=JSON.parse(localStorage.getItem('highriseScenarios')||'[]')[i];if(!x)return;$('projName').value=x.name;$('projFloors').value=x.floors;$('projArea').value=x.area;$('projBasements').value=x.basements;$('projUse').value=x.use;$('projHeight').value=x.height||'';applyProjectSettings();}
+function deleteScenario(i){let x=JSON.parse(localStorage.getItem('highriseScenarios')||'[]');x.splice(i,1);localStorage.setItem('highriseScenarios',JSON.stringify(x));renderScenarios();}
+function generateReport(){updateDashboard();const d=projectData();let rows=resultMap.map(([n,id])=>{const e=$(id);return `<tr><td>${n}</td><td>${e&&e.classList.contains('show')?e.querySelector('.big').textContent:'Not calculated'}</td></tr>`}).join('');const w=window.open('','_blank');if(!w)return alert('Allow pop-ups to generate the printable report.');w.document.write(`<!doctype html><html><head><title>${d.name} - Calculation summary</title><style>body{font:14px Arial;margin:35px;color:#18252d}h1{color:#176b63}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{border:1px solid #ccd5da;padding:9px;text-align:left}.muted{color:#657382}.warn{padding:12px;background:#fff5df;margin:18px 0}</style></head><body><h1>HIGHRISE / CALC</h1><h2>${d.name}</h2><p class="muted">Generated ${new Date().toLocaleString()}</p><h3>Project parameters</h3><p>${d.floors} above-ground floors · ${num(d.area)} m² typical floor · ${d.basements} basements · ${d.use}</p><h3>Calculation summary</h3><table><tr><th>Calculation</th><th>Latest result</th></tr>${rows}</table><div class="warn"><strong>Preliminary / educational use only.</strong> Outputs are simplified estimates, not code checks or construction-ready designs. Verify all assumptions and results with qualified engineers against applicable codes and project requirements.</div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='dashboard')updateDashboard()}));
+function calcElevator(){let p=val('epop'),u=val('eup')/100,q=val('eq'),t=val('ertt');if(!p||!q||!t||u<0)return alert('Enter positive population, capacity and RTT.');let demand=p*u,cap=300*q/t,n=demand/cap;show('er',Math.ceil(n)+' elevators (calculated)',`People to move in 5 min = ${num(p)} × ${num(u*100)}% = ${num(demand)} people\nCapacity per elevator = (300 × ${num(q)}) / ${num(t)} = ${num(cap)} people / 5 min\nNumber required = ${num(demand)} / ${num(cap)} = ${num(n)} → round up to ${Math.ceil(n)}\nCheck lift grouping, handling capacity, waiting time, accessibility and emergency lift requirements separately.`)}
+function toggleParkingMethod(){let a=$('pmethod').value==='a4';$('parea-method').style.display=a?'none':'grid';$('pa4-method').style.display=a?'grid':'none'}
+function resetParking(){if($('pmethod').value==='a4'){resetFields('parking',{pharea:607,phcirc:25,phroomarea:35,phfloors:30,p1br:2,p2br:1,p3br:1,pafloors:14,pparea:6676,ppfloors:4,ppspace:150})}else{resetFields('parking',{punits:203,prate:1,parea:3300,pfloors:4,pspace:50})}}
+function calcParking(){
+if($('pmethod').value==='a4'){
+let gross=val('pharea'),remain=gross*(1-val('phcirc')/100),perFloor=Math.floor(remain/val('phroomarea')),hotel=perFloor*val('phfloors');
+let aptPer=val('p1br')+val('p2br')+val('p3br'),apt=aptPer*val('pafloors'),podiumArea=val('pparea')*val('ppfloors'),podium=podiumArea/val('ppspace'),total=hotel+apt+Math.floor(podium);
+if(val('phroomarea')<=0||val('ppspace')<=0)return alert('Room area and parking-space area must be greater than zero.');
+show('pr',num(total,0)+' parking spaces (five-minute method)',`Hotel net area after circulation = ${num(gross)} × (1 − ${num(val('phcirc'))}%) = ${num(remain)} m²/floor\nHotel rooms per floor = floor(${num(remain)} / ${num(val('phroomarea'))}) = ${perFloor}\nTotal hotel rooms = ${perFloor} × ${num(val('phfloors'))} floors = ${hotel}\nApartment units per floor = ${num(val('p1br'))} + ${num(val('p2br'))} + ${num(val('p3br'))} = ${aptPer}\nTotal apartment units = ${aptPer} × ${num(val('pafloors'))} floors = ${apt}\nPodium total area = ${num(val('pparea'))} × ${num(val('ppfloors'))} = ${num(podiumArea)} m²\nPodium spaces = ${num(podiumArea)} / ${num(val('ppspace'))} = ${num(podium)} → ${Math.floor(podium)}\nTotal parking = ${hotel} + ${Math.floor(podium)} + ${apt} = ${total}\nThe source counts hotel rooms and apartment units directly as parking spaces; verify that assumption against your project's actual parking standard.`)
+}else{
+let a=val('punits')*val('prate'),p=val('parea')*val('pfloors')/val('pspace'),total=a+p;if(val('pspace')<=0)return alert('Area per space must be greater than zero.');show('pr',Math.ceil(total)+' spaces (rounded up)',`Apartment spaces = ${num(val('punits'))} × ${num(val('prate'))} = ${num(a)}\nPodium spaces = (${num(val('parea'))} × ${num(val('pfloors'))}) / ${num(val('pspace'))} = ${num(p)}\nTotal = ${num(a)} + ${num(p)} = ${num(total)}\nThis excludes ramps, circulation, accessible bays, loading, motorcycle/bicycle parking and local parking standards.`)
+}} 
+function calcElevatorArea(){let A=val('ea'),F=val('ef'),C=$('ec').value==='custom'?val('eccustom'):Number($('ec').value),E=val('ee');if(A<=0||F<=0||C<0||E<=0)return alert('Enter valid positive values.');let n=A*F*C/(226*E);show('ear',Math.ceil(n)+' elevators (rounded up)',`N = (A × F × C) / (226 × E)\n= (${num(A)} × ${num(F)} × ${num(C)}) / (226 × ${num(E)})\n= ${num(n)} → ${Math.ceil(n)} elevators\nThe result is the formula's rounded count. Check zoning, elevator grouping, service distribution, waiting time and traffic analysis separately.`)}
+function calcLobby(){let C=$('lc').value==='custom'?val('lccustom'):Number($('lc').value),A=val('la'),N=val('ln'),O=$('lo').value==='custom'?val('locustom'):Number($('lo').value);if(C<0||A<=0||N<=0||O<=0)return alert('Enter valid positive values.');let L=.45*C*A*N/O;show('lr',num(L)+' m² minimum lobby area',`L = (0.45 × C × A × N) / O\n= (0.45 × ${num(C)} × ${num(A)} × ${num(N)}) / ${num(O)}\n= ${num(L)} m²\nThis reproduces the reference formula; verify whether the result is intended for a shared main lobby or a particular elevator bank.`)}
+function calcColumn(){
+let f=val('cfloors'),x=val('cgridx'),y=val('cgridy'),k=val('cfactor'),d=val('cdiv');
+if(!f||!x||!y||!d||f<=0||x<=0||y<=0||k<=0||d<=0)return alert('Enter positive values.');
+let raw=f*x*y*k/d,area=raw/1000,side=Math.sqrt(area);
+const ratios=[1,1.25,1.5,1.75,2,2.5,3];
+let rows=ratios.map(r=>{let short=Math.sqrt(area/r),long=short*r,shortMm=short*1000,longMm=long*1000,roundedShort=Math.ceil(shortMm/50)*50,roundedLong=Math.ceil(longMm/50)*50;return `<tr><td>1 : ${num(r,2)}</td><td>${num(shortMm,0)} × ${num(longMm,0)} mm</td><td>${roundedShort} × ${roundedLong} mm</td><td>${num(roundedShort*roundedLong/1e6,3)} m²</td></tr>`}).join('');
+show('cr',num(area,3)+' m² preliminary area',`Document expression = (${num(f)} × ${num(x)} × ${num(y)} × ${num(k)}) / ${num(d)} = ${num(raw)}\nArea conversion used in document examples = ${num(raw)} / 1,000 = ${num(area,3)} m²\nEquivalent square side = √${num(area,3)} = ${num(side*1000,0)} mm\n\nPossible rectangular proportions for the same calculated area are shown below. Ratio is short side : long side. The rounded column dimensions are rounded upward to 50 mm increments; this is only a geometric comparison, not a recommended structural size.`);
+let e=$('cr');e.insertAdjacentHTML('beforeend',`<h4 style="margin:18px 0 6px">Possible column dimensions by aspect ratio</h4><div style="overflow-x:auto"><table class="guide-table"><thead><tr><th>Short : long ratio</th><th>Exact dimensions</th><th>Rounded-up 50 mm options</th><th>Rounded area</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">These dimensions preserve or exceed the calculated area geometrically. The area formula does not establish adequate axial capacity, bending resistance, slenderness, reinforcement, fire resistance, seismic performance or constructability. A qualified structural engineer must determine actual column dimensions and verify them against applicable codes.</p>`)
+}
+function calcBeam(){let L=val('bl'),type=$('btype').value;if(!L||L<=0)return alert('Enter a positive span.');let a,b,label;if(type==='ptslab'){a=L/50;b=L/40;label='Post-tensioned slab depth';}else if(type==='rcslab'){a=L/30;b=L/20;label='RC slab depth';}else{a=L/15;b=L/10;label='Beam depth rule (as labelled in source)';}show('br',num(a,3)+'–'+num(b,3)+' m',`${label}\nLower estimate = L / ${type==='ptslab'?50:type==='rcslab'?30:15} = ${num(a,3)} m\nUpper estimate = L / ${type==='ptslab'?40:type==='rcslab'?20:10} = ${num(b,3)} m\nMidpoint = ${num((a+b)/2,3)} m\nConfirm span definition, loading, deflection, vibration, fire rating, services and structural system with the engineer.`)}
+function calcElectrical(){let r=val('aunits')*val('akw'),rd=r*val('adiv'),o=val('oarea')*val('odensity')/1000,od=o*val('odiv'),tot=rd+od,kva=tot/val('pf');if(val('pf')<=0)return alert('Power factor must be greater than zero.');show('ar',num(tot)+' kW diversified load',`Residential connected = ${num(val('aunits'))} × ${num(val('akw'))} = ${num(r)} kW\nResidential diversified = ${num(r)} × ${num(val('adiv'))} = ${num(rd)} kW\nOffice connected = ${num(val('oarea'))} × ${num(val('odensity'))} / 1,000 = ${num(o)} kW\nOffice diversified = ${num(o)} × ${num(val('odiv'))} = ${num(od)} kW\nCombined diversified load = ${num(tot)} kW\nEstimated apparent load = ${num(tot)} / PF ${num(val('pf'))} = ${num(kva)} kVA\nTransformer selection requires engineering checks and standard available ratings.`)}
+function calcWater(){let r=val('wres')*val('wrrate')/1000,o=val('woff')*val('worate')/1000,daily=r+o,dom=daily*val('wdays'),total=dom+val('wfire'),foot=total/val('wdepth');if(val('wdepth')<=0)return alert('Tank depth must be positive.');show('wr',num(total)+' m³ total storage',`Residential daily demand = ${num(val('wres'))} × ${num(val('wrrate'))} / 1,000 = ${num(r)} m³/day\nOffice daily demand = ${num(val('woff'))} × ${num(val('worate'))} / 1,000 = ${num(o)} m³/day\nDomestic demand = ${num(daily)} m³/day × ${num(val('wdays'))} days = ${num(dom)} m³\nTotal incl. fire reserve = ${num(dom)} + ${num(val('wfire'))} = ${num(total)} m³\nTank footprint at ${num(val('wdepth'))} m depth = ${num(foot)} m² (before compartmentation, freeboard and access).`)}
+function calcGenerator(){let load=val('gload'),kw=load*(1+val('gtrans')/100)*(1+val('gmotor')/100),kva=kw/val('gpf'),fuelhour=val('grating')*val('gfuel'),fuel=fuelhour*val('ghours');if(val('gpf')<=0)return alert('Power factor must be greater than zero.');show('gr',num(kva)+' kVA estimated generator demand',`Adjusted load = ${num(load)} × (1 + ${num(val('gtrans'))}%) × (1 + ${num(val('gmotor'))}%) = ${num(kw)} kW\nApparent load = ${num(kw)} / PF ${num(val('gpf'))} = ${num(kva)} kVA\nFuel rate = ${num(val('grating'))} kW × ${num(val('gfuel'))} L/kWh = ${num(fuelhour)} L/hour\nFuel for ${num(val('ghours'))} hours = ${num(fuel)} L (${num(fuel/1000)} m³)\nFuel consumption and generator sizing must be checked against actual equipment curves, load steps and operating conditions.`)}
+function calcWaste(){let rw=val('gres')*val('grrate')*7,ow=val('goff')*val('gorate')*7,rv=rw/val('gdensity'),ov=ow/val('gdensity'),weekly=rv+ov,req=weekly/val('gcollect');if(val('gdensity')<=0||val('gcollect')<=0)return alert('Density and collection frequency must be positive.');show('wrst',num(req)+' m³ per collection interval',`Residential weekly mass = ${num(val('gres'))} × ${num(val('grrate'))} × 7 = ${num(rw)} kg\nOffice weekly mass = ${num(val('goff'))} × ${num(val('gorate'))} × 7 = ${num(ow)} kg\nResidential volume = ${num(rw)} / ${num(val('gdensity'))} = ${num(rv)} m³\nOffice volume = ${num(ow)} / ${num(val('gdensity'))} = ${num(ov)} m³\nWeekly total = ${num(weekly)} m³\nRequired between ${num(val('gcollect'))} collections/week = ${num(weekly)} / ${num(val('gcollect'))} = ${num(req)} m³\nAdd allowance for bins, maneuvering, segregation and cleaning.`)}
+window.addEventListener('DOMContentLoaded',()=>{loadProjectSettingsSilently();updateDashboard()});
+function loadProjectSettingsSilently(){const d=JSON.parse(localStorage.getItem('highriseProjectSettings')||'null');if(d){$('projName').value=d.name;$('projFloors').value=d.floors;$('projArea').value=d.area;$('projBasements').value=d.basements;$('projUse').value=d.use;$('projHeight').value=d.height||'';}}
+</script>
+</body>
+</html>
